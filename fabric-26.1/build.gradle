@@ -1,0 +1,17 @@
+ext {
+    mcVersion = '26.1.2'
+    fabricApiVersion = '0.155.4+26.1.2'
+    modMenuVersion = '18.0.2'
+    loaderVersion = '0.20.1'
+    javaRelease = 25
+    loomPluginId = 'net.fabricmc.fabric-loom'
+    fabricApiConfiguration = 'implementation'
+    modMenuConfiguration = 'compileOnly'
+    archivesBaseName = 'server-performance-hud-mc26.1'
+    sharedSource = 'fabric-26x'
+    sharedResources = 'fabric-26x'
+    sharedTestSource = 'fabric-26x'
+    sharedScreens = 'fabric-26x/src/screens-2613/java'
+}
+
+apply from: rootProject.file('gradle/fabric-module.gradle')

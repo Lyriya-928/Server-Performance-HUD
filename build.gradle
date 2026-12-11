@@ -1,50 +1,67 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version '1.17-SNAPSHOT'
+    id 'base'
+    id 'net.fabricmc.fabric-loom' version '1.19.7' apply false
+    id 'fabric-loom' version '1.19.7' apply false
 }
 
-group = project.maven_group
-version = project.mod_version
+allprojects {
+    group = 'dev.saku'
+    version = rootProject.mod_version
 
-base {
-    archivesName = project.archives_base_name
-}
-
-repositories {
-    maven { name = 'TemporaryLocal'; url = uri("$rootDir/.local-maven") }
-    maven { name = 'Terraformers'; url = 'https://maven.terraformersmc.com/releases/' }
-}
-
-dependencies {
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-    compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
-}
-
-java { withSourcesJar() }
-
-processResources {
-    inputs.property 'version', project.version
-    filesMatching('fabric.mod.json') {
-        expand 'version': project.version
+    repositories {
+        // Optional offline seed created by the developer; ignored when absent.
+        maven { name = 'LocalOffline'; url = uri("$rootDir/.local-maven") }
+        // Loom-produced Minecraft artifacts live in the Gradle user home, not on a remote.
+        maven {
+            name = 'LoomArtifacts'
+            url = uri("${gradle.gradleUserHomeDir}/caches/fabric-loom/minecraftMaven")
+        }
+        mavenCentral()
+        maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+        maven { name = 'Terraformers'; url = 'https://maven.terraformersmc.com/releases/' }
     }
 }
 
-tasks.withType(JavaCompile).configureEach {
-    options.release = 25
-    options.encoding = 'UTF-8'
+subprojects {
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+    }
 }
 
-tasks.named('test') {
-    failOnNoDiscoveredTests = false
-}
+/**
+ * Builds every supported Minecraft variant and copies the final mod JARs into build/releases.
+ * Equivalent single-version builds remain available, e.g. ./gradlew :fabric-26.3:build
+ */
+tasks.register('buildAll') {
+    group = 'build'
+    description = 'Builds the common library and every Fabric Minecraft variant into build/releases.'
+    dependsOn ':common:build'
+    dependsOn ':fabric-legacy:build'
+    dependsOn ':fabric-26.1:build'
+    dependsOn ':fabric-26.2:build'
+    dependsOn ':fabric-26.3:build'
+    dependsOn ':fabric-26.4:build'
 
-tasks.register('foliaParserSelfTest', JavaExec) {
-    dependsOn testClasses
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'dev.saku.serverperformancehud.parser.FoliaParserSelfTest'
-}
-
-tasks.named('check') {
-    dependsOn 'foliaParserSelfTest'
+    doLast {
+        def releases = layout.buildDirectory.dir('releases').get().asFile
+        delete(releases)
+        releases.mkdirs()
+        def variants = [
+                'fabric-legacy': 'mc1.21.x',
+                'fabric-26.1'  : 'mc26.1',
+                'fabric-26.2'  : 'mc26.2',
+                'fabric-26.3'  : 'mc26.3',
+                'fabric-26.4'  : 'mc26.4',
+        ]
+        variants.each { projectName, suffix ->
+            def libs = project(":${projectName}").layout.buildDirectory.dir('libs').get().asFile
+            def jars = libs.listFiles({ f -> f.name.endsWith('.jar') && !f.name.endsWith('-sources.jar') && !f.name.endsWith('-dev.jar') } as FileFilter)
+            if (!jars || jars.length != 1) {
+                throw new GradleException("Expected exactly one mod JAR in ${libs}, found: ${jars?.collect { it.name }}")
+            }
+            def target = new File(releases, "server-performance-hud-${project.version}-${suffix}.jar")
+            java.nio.file.Files.copy(jars[0].toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        }
+        logger.lifecycle("Release JARs written to ${releases}")
+    }
 }

@@ -1,0 +1,35 @@
+plugins {
+    id 'java-library'
+}
+
+base {
+    archivesName = 'server-performance-hud-common'
+}
+
+java {
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    // The common module is embedded in every Minecraft variant, so it must stay
+    // compatible with the lowest supported target (Minecraft 1.21.x / Java 21).
+    options.release = 21
+}
+
+dependencies {
+    // Provided at runtime by Minecraft/Fabric; only needed to compile the config codec.
+    compileOnly 'com.google.code.gson:gson:2.11.0'
+
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'com.google.code.gson:gson:2.11.0'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+    }
+}

@@ -1,0 +1,27 @@
+ext {
+    mcVersion = '1.21.11'
+    fabricApiVersion = '0.141.7+1.21.11'
+    modMenuVersion = '17.0.1'
+    loaderVersion = '0.20.1'
+    javaRelease = 21
+    loomPluginId = 'fabric-loom'
+    fabricApiConfiguration = 'modImplementation'
+    modMenuConfiguration = 'modCompileOnly'
+    archivesBaseName = 'server-performance-hud-mc1.21.x'
+}
+
+apply from: rootProject.file('gradle/fabric-module.gradle')
+
+// 1.21.11 is still an obfuscated release and needs explicit official mappings. The 26.x
+// releases ship unobfuscated, so they must not declare mappings at all.
+dependencies {
+    mappings loom.officialMojangMappings()
+}
+
+// Loom 1.17 (the 26.x generation) expects official-namespace access wideners, while the
+// 1.21.11 Fabric API still ships intermediary ones. This mod does not need them at compile
+// time, so transitive widening is disabled for the legacy variant.
+loom {
+    useIntermediateMappings = true
+    enableTransitiveAccessWideners = false
+}

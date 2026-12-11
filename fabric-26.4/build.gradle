@@ -1,0 +1,19 @@
+ext {
+    mcVersion = '26.4'
+    fabricApiVersion = '0.169.3+26.4'
+    modMenuVersion = '22.0.0-rc.1'
+    loaderVersion = '0.20.1'
+    javaRelease = 25
+    loomPluginId = 'net.fabricmc.fabric-loom'
+    fabricApiConfiguration = 'implementation'
+    modMenuConfiguration = 'compileOnly'
+    archivesBaseName = 'server-performance-hud-mc26.4'
+    sharedSource = 'fabric-26x'
+    sharedResources = 'fabric-26x'
+    sharedTestSource = 'fabric-26x'
+}
+
+apply from: rootProject.file('gradle/fabric-module.gradle')
+
+// 26.4 changed Screen#extractRenderState to a single-argument method, so this variant keeps
+// its own screen copies under src/main/java instead of the shared 26.1-26.3 screen source set.

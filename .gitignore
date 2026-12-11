@@ -7,6 +7,10 @@ local.properties
 # Local Maven (temporary dependency staging)
 .local-maven/
 
+# Local scratch (proxy downloads, temporary build helpers)
+.tmp-net/
+.dsh-ops/
+
 # IDE
 .idea/
 .vscode/
@@ -25,3 +29,10 @@ Thumbs.db
 *.class
 *.log
 logs/
+
+# 旧版 0.3.0 构建参考包（不纳入版本库）
+/Server-Performance-HUD-26.3.zip
+
+# 内部文档：不公开，仅保留在本地工作区
+/Project.md
+/VERIFICATION.md

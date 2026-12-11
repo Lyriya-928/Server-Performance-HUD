@@ -1,9 +1,16 @@
 pluginManagement {
     repositories {
-        maven { url = 'https://maven.fabricmc.net/' }
+        maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
         gradlePluginPortal()
         mavenCentral()
     }
 }
 
 rootProject.name = 'Server-Performance-HUD'
+
+include 'common'
+include 'fabric-legacy'
+include 'fabric-26.1'
+include 'fabric-26.2'
+include 'fabric-26.3'
+include 'fabric-26.4'

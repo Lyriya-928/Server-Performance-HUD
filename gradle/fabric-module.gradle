@@ -1,0 +1,82 @@
+// Shared configuration for every Fabric Minecraft variant module.
+// Each module sets: mcVersion, fabricApiVersion, modMenuVersion, javaRelease,
+// archivesBaseName and optionally sharedSource / sharedResources.
+apply plugin: project.loomPluginId
+
+base {
+    archivesName = project.archivesBaseName
+}
+
+dependencies {
+    // Shared pure-Java logic; embedded into the final JAR below, needed on the compile classpath.
+    compileOnly project(':common')
+    minecraft "com.mojang:minecraft:${project.mcVersion}"
+    implementation "net.fabricmc:fabric-loader:${project.loaderVersion}"
+    add(project.fabricApiConfiguration, "net.fabricmc.fabric-api:fabric-api:${project.fabricApiVersion}")
+    add(project.modMenuConfiguration, "com.terraformersmc:modmenu:${project.modMenuVersion}")
+    // Supplied by Minecraft at runtime; only needed to compile the config codec.
+    compileOnly 'com.google.code.gson:gson:2.11.0'
+    // Mixin annotations are not always exposed transitively by the remap plugin.
+    compileOnly 'net.fabricmc:sponge-mixin:0.17.5+mixin.0.8.7'
+}
+
+def extraJavaDirs = []
+def extraResourceDirs = []
+if (project.hasProperty('sharedSource')) {
+    extraJavaDirs << rootProject.file(project.sharedSource + '/src/main/java')
+}
+if (project.hasProperty('sharedResources')) {
+    extraResourceDirs << rootProject.file(project.sharedResources + '/src/main/resources')
+}
+if (!extraJavaDirs.isEmpty()) {
+    sourceSets.main.java.srcDirs += extraJavaDirs
+}
+if (!extraResourceDirs.isEmpty()) {
+    sourceSets.main.resources.srcDirs += extraResourceDirs
+}
+if (project.hasProperty('sharedTestSource')) {
+    sourceSets.test.java.srcDirs += [rootProject.file(project.sharedTestSource + '/src/test/java')]
+}
+if (project.hasProperty('sharedScreens')) {
+    sourceSets.main.java.srcDirs += [rootProject.file(project.sharedScreens)]
+}
+
+java {
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = project.javaRelease
+}
+
+tasks.withType(Test).configureEach {
+    failOnNoDiscoveredTests = false
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version
+    }
+}
+
+// Embed the shared common classes directly so the mod stays a single flat JAR.
+jar {
+    from(project(':common').sourceSets.main.output)
+}
+
+tasks.named('sourcesJar') {
+    from(project(':common').sourceSets.main.allSource)
+}
+
+tasks.register('mixinTargetSelfTest', JavaExec) {
+    group = 'verification'
+    description = 'Reflectively verifies that every Mixin target exists in this Minecraft version.'
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.saku.serverperformancehud.MixinTargetSelfTest'
+}
+
+tasks.named('check') {
+    dependsOn 'mixinTargetSelfTest'
+}
